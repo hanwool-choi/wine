@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/*
+  Palette taken from a bottle held up to daylight:
+  glass  – the pale green-grey of bottle glass, the page
+  shelf  – a slightly lighter tone for raised surfaces
+  ink    – dark bottle green, for text
+  claret – the wine itself; reserved for our own ratings
+  cork   – outside opinions (platforms, critics)
+*/
+@theme {
+  --color-glass: #e7ebe4;
+  --color-shelf: #f4f6f1;
+  --color-ink: #18211c;
+  --color-ink-2: #4c5850;
+  --color-ink-3: #7d877f;
+  --color-line: #d3d9d0;
+  --color-claret: #6e1631;
+  --color-claret-soft: #ead7db;
+  --color-cork: #a98a55;
+  --color-cork-soft: #ece3d1;
+
+  --color-t-red: #6e1631;
+  --color-t-white: #c4ad55;
+  --color-t-rose: #d58b91;
+  --color-t-sparkling: #a9ad80;
+  --color-t-dessert: #a8641e;
+  --color-t-other: #6b6f68;
+
+  --font-sans: var(--font-pretendard), system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+
+  --ease-pour: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-glass);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 0;
+  word-break: keep-all;
+  overscroll-behavior-y: none;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-claret);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Text fields draw their own focus state (border or ring). */
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
