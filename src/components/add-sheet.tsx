@@ -139,7 +139,7 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="press grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-blue-soft text-blue"
+            className="press grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-accent-soft text-accent"
             aria-label="라벨 사진으로 찾기"
           >
             <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
@@ -164,7 +164,7 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
         <AnimatePresence>
           {(photo || notice) && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-              <div className="mt-3 flex items-center gap-3 rounded-[14px] bg-blue-soft p-3">
+              <div className="mt-3 flex items-center gap-3 rounded-[14px] bg-accent-soft p-3">
                 {photo && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={photo} alt="찍은 라벨" className="h-12 w-9 rounded-md object-cover" />
@@ -182,7 +182,7 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
         {term.length >= 1 && (
           <li>
             <button type="button" onClick={() => create({ name: term })} className="press-row flex w-full items-center gap-4 px-5 py-3 text-left">
-              <span className="grid h-[60px] w-[46px] shrink-0 place-items-center rounded-xl bg-blue-soft text-blue">
+              <span className="grid h-[60px] w-[46px] shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
                   <path d="M12 5v14M5 12h14" strokeLinecap="round" />
                 </svg>

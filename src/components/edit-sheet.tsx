@@ -48,7 +48,7 @@ function EditBody({ wine, onDone }: { wine: Wine; onDone: (p: Partial<Wine>) => 
                   type="button"
                   aria-pressed={f.type === t.id}
                   onClick={() => setF({ ...f, type: t.id as WineType })}
-                  className="press h-11 rounded-xl bg-fill text-[15px] font-medium text-g700 aria-pressed:bg-blue-soft aria-pressed:font-semibold aria-pressed:text-blue"
+                  className="press h-11 rounded-xl bg-fill text-[15px] font-medium text-g700 aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-accent"
                 >
                   {t.label}
                 </button>
@@ -84,7 +84,7 @@ function Field({ label, ...rest }: { label: string } & React.InputHTMLAttributes
     <label className="block">
       <span className="mb-1.5 block text-[14px] font-medium text-g600">{label}</span>
       <input
-        className="h-12 w-full rounded-xl border border-transparent bg-fill px-3.5 text-[16px] text-g900 outline-none transition-colors focus:border-blue focus:bg-white"
+        className="h-12 w-full rounded-xl border border-transparent bg-fill px-3.5 text-[16px] text-g900 outline-none transition-colors focus:border-accent focus:bg-white"
         {...rest}
       />
     </label>

@@ -23,8 +23,8 @@ export function CardTitle({ id, children, action }: { id?: string; children: Rea
 
 type Tone = "primary" | "secondary" | "danger";
 const TONES: Record<Tone, string> = {
-  primary: "bg-blue text-white active:bg-blue-press",
-  secondary: "bg-blue-soft text-blue",
+  primary: "bg-accent text-white active:bg-accent-press",
+  secondary: "bg-accent-soft text-accent",
   danger: "bg-wine-soft text-red",
 };
 
@@ -55,5 +55,5 @@ export function BackIcon() {
 }
 
 export function Spinner({ className = "" }: { className?: string }) {
-  return <span className={`inline-block h-4 w-4 animate-spin rounded-full border-2 border-g200 border-t-blue ${className}`} aria-hidden />;
+  return <span className={`inline-block h-4 w-4 animate-spin rounded-full border-2 border-g200 border-t-accent ${className}`} aria-hidden />;
 }

@@ -106,7 +106,7 @@ export function CellarList({ wines, onOpen }: { wines: Wine[]; onOpen: (id: stri
                     {avg != null ? (
                       <span className="num text-[20px] font-bold tracking-tight text-wine">{avg.toFixed(1)}</span>
                     ) : (
-                      <span className="rounded-md bg-blue-soft px-2 py-1 text-[12px] font-semibold text-blue">평가 전</span>
+                      <span className="rounded-md bg-accent-soft px-2 py-1 text-[12px] font-semibold text-accent">평가 전</span>
                     )}
                   </div>
                 </button>

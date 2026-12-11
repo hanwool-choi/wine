@@ -31,7 +31,7 @@ export function SettingsSheet({
   const settings = useSettings();
   const [msg, setMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const input = "h-12 w-full rounded-xl border border-transparent bg-fill px-3.5 text-[16px] outline-none transition-colors focus:border-blue focus:bg-white";
+  const input = "h-12 w-full rounded-xl border border-transparent bg-fill px-3.5 text-[16px] outline-none transition-colors focus:border-accent focus:bg-white";
 
   function exportJson() {
     const blob = new Blob([JSON.stringify(wines, null, 2)], { type: "application/json" });
@@ -117,7 +117,7 @@ export function SettingsSheet({
             }
           }}
         />
-        {msg && <p className="mt-3 text-[14px] text-blue">{msg}</p>}
+        {msg && <p className="mt-3 text-[14px] text-accent">{msg}</p>}
       </div>
     </Sheet>
   );

@@ -63,7 +63,7 @@ export function CellarApp() {
         <h1 className="px-1 pt-1 pb-4 text-[28px] leading-tight font-bold tracking-[-0.03em]">우리 셀러</h1>
 
         {mode === "locked" && (
-          <button type="button" onClick={() => setSettings(true)} className="press mb-3 w-full rounded-[18px] bg-blue-soft p-4 text-left text-[15px] font-medium text-blue">
+          <button type="button" onClick={() => setSettings(true)} className="press mb-3 w-full rounded-[18px] bg-accent-soft p-4 text-left text-[15px] font-medium text-accent">
             함께 쓰는 셀러가 잠겨 있어요. 눌러서 암호를 입력해 주세요.
           </button>
         )}
@@ -124,7 +124,7 @@ export function CellarApp() {
             className="fixed inset-x-4 top-[max(0.75rem,env(safe-area-inset-top))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-g800/95 px-4 py-3.5 text-[15px] text-white backdrop-blur"
           >
             {error}
-            <button type="button" onClick={clearError} className="shrink-0 font-semibold text-blue-soft">
+            <button type="button" onClick={clearError} className="shrink-0 font-semibold text-accent-soft">
               확인
             </button>
           </motion.div>

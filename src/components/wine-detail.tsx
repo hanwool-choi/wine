@@ -108,7 +108,7 @@ export function WineDetail({
           >
             {wine.name}
           </motion.span>
-          <button type="button" onClick={() => setEditing(true)} className="press h-11 rounded-full px-3 text-[16px] font-semibold text-blue">
+          <button type="button" onClick={() => setEditing(true)} className="press h-11 rounded-full px-3 text-[16px] font-semibold text-accent">
             편집
           </button>
         </div>
@@ -180,7 +180,7 @@ export function WineDetail({
               type="date"
               value={wine.drankAt ?? ""}
               onChange={(e) => patch({ drankAt: e.target.value })}
-              className="num bg-transparent text-right text-[16px] font-medium text-blue outline-none"
+              className="num bg-transparent text-right text-[16px] font-medium text-accent outline-none"
             />
           </label>
         </Card>
@@ -284,7 +284,7 @@ function OutsideCards({ ins, insightsAt, load, onFetch }: { ins?: Insights; insi
                           <div className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-fill">
                             {f != null && (
                               <motion.span
-                                className="absolute inset-y-0 left-0 rounded-full bg-blue"
+                                className="absolute inset-y-0 left-0 rounded-full bg-accent"
                                 initial={{ width: 0 }}
                                 animate={{ width: `${f * 100}%` }}
                                 transition={{ duration: 0.9, delay: 0.1 + i * 0.08, ease: [0.16, 1, 0.3, 1] }}
@@ -412,7 +412,7 @@ function TasteCard({ taste }: { taste: Insights["taste"] }) {
               </div>
               <div className="relative mt-2.5 h-2 rounded-full bg-fill" role="img" aria-label={`${r.left}에서 ${r.right} 사이, 5 중 ${v}`}>
                 <motion.span
-                  className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-blue bg-white shadow-[0_1px_4px_rgba(49,130,246,0.35)]"
+                  className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-accent bg-white shadow-[0_1px_4px_rgba(166,30,61,0.35)]"
                   initial={{ left: "50%", opacity: 0 }}
                   animate={{ left: `${((v - 1) / 4) * 100}%`, opacity: 1 }}
                   transition={{ type: "spring", stiffness: 140, damping: 18, delay: i * 0.06 }}
