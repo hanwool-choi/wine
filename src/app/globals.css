@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+/*
+  Grouped-list system in the spirit of iOS Settings and Toss:
+  a light grey canvas, white rounded groups, one red-wine colour for actions
+  and the glass.
+*/
+@theme {
+  --color-canvas: #f2f4f6;
+  --color-card: #ffffff;
+  --color-fill: #f2f4f6;
+  --color-fill-2: #f9fafb;
+  --color-g900: #191f28;
+  --color-g800: #333d4b;
+  --color-g700: #4e5968;
+  --color-g600: #6b7684;
+  --color-g500: #8b95a1;
+  --color-g400: #b0b8c1;
+  --color-g300: #d1d6db;
+  --color-g200: #e5e8eb;
+  --color-accent: #a61e3d;
+  --color-accent-press: #861530;
+  --color-accent-soft: #fbedf0;
+  --color-wine: #b0243f;
+  --color-wine-soft: #fdecef;
+  --color-red: #f04452;
+
+  --color-t-red: #9d2a44;
+  --color-t-white: #e2c86b;
+  --color-t-rose: #f0a3ad;
+  --color-t-sparkling: #c8cc9a;
+  --color-t-dessert: #d08a37;
+  --color-t-other: #b0b8c1;
+
+  --font-sans: var(--font-pretendard), system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  --radius-card: 22px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-g900);
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overscroll-behavior-y: none;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Toss-style press feedback: everything tappable sinks a little. */
+.press {
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease;
+}
+.press:active {
+  transform: scale(0.97);
+}
+.press-row {
+  transition: background-color 0.12s ease;
+}
+.press-row:active {
+  background-color: var(--color-fill-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
