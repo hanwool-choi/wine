@@ -72,3 +72,24 @@ export const WebFindSchema = z.object({
     )
     .describe("up to 6 distinct real wines that best match the query, best match first"),
 });
+
+export const RecommendSchema = z.object({
+  picks: z
+    .array(
+      z.object({
+        name: z.string().describe("wine name without producer, original spelling"),
+        producer: z.string().nullable(),
+        type: z.enum(["red", "white", "rose", "sparkling", "dessert", "other"]).nullable(),
+        country: z.string().nullable().describe("Korean country name"),
+        region: z.string().nullable(),
+        price: z.string().nullable().describe("price seen at that store in KRW, e.g. 19,900원; null if not seen"),
+        store: z.string().nullable().describe("where it was seen on sale, e.g. 이마트, 이마트24, GS25"),
+        why: z.string().describe("1-2 short Korean sentences: why it suits the purpose (and taste, if given)"),
+        rating: z.string().nullable().describe("a rating actually seen, e.g. Vivino 3.9"),
+        imageUrl: z.string().nullable().describe("direct https bottle image URL seen in results; null if unsure"),
+        url: z.string().nullable().describe("https page where the price or listing was seen"),
+      }),
+    )
+    .describe("5-8 wines, best first"),
+  note: z.string().nullable().describe("one short Korean caveat, e.g. that prices and stock differ by branch"),
+});

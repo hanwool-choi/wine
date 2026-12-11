@@ -22,7 +22,7 @@ export function CellarList({ wines, onOpen }: { wines: Wine[]; onOpen: (id: stri
     const q = query.trim().toLowerCase();
     return wines
       .filter((w) => type === "all" || w.type === type)
-      .filter((w) => !q || `${w.name} ${w.producer ?? ""} ${w.region ?? ""} ${w.vintage ?? ""}`.toLowerCase().includes(q))
+      .filter((w) => !q || `${w.name} ${w.producer ?? ""} ${w.region ?? ""} ${w.vintage ?? ""} ${w.place ?? ""} ${w.food ?? ""} ${w.boughtAt ?? ""}`.toLowerCase().includes(q))
       .sort((a, b) =>
         sort === "best"
           ? (averageRating(b) ?? -1) - (averageRating(a) ?? -1)
@@ -43,7 +43,7 @@ export function CellarList({ wines, onOpen }: { wines: Wine[]; onOpen: (id: stri
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="이름, 생산자, 지역으로 찾기"
+            placeholder="이름, 지역, 산 곳, 음식으로 찾기"
             className="h-full w-full bg-transparent text-[16px] text-g900 outline-none placeholder:text-g500"
           />
         </label>

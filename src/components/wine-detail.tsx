@@ -23,11 +23,13 @@ export function WineDetail({
   onChange,
   onDelete,
   onClose,
+  onDrank,
 }: {
   wine: Wine;
   onChange: (w: Wine) => void;
   onDelete: () => void;
   onClose: () => void;
+  onDrank: () => void;
 }) {
   const { names } = useSettings();
   const [autoFetch] = useState(() => !wine.insights && !attempted.has(wine.id));
@@ -154,8 +156,18 @@ export function WineDetail({
               <p className="mt-1.5 text-[16px] leading-snug text-g600">{[wine.producer, place].filter(Boolean).join(" / ")}</p>
             )}
           </div>
+          {wine.wish && (
+            <div className="mx-5 mb-5 rounded-[14px] bg-accent-soft p-4">
+              <p className="text-[15px] font-semibold text-accent">아직 안 마신 와인이에요</p>
+              {wine.wishNote && <p className="mt-0.5 text-[14px] text-g700">{wine.wishNote}</p>}
+              <Button size="md" className="mt-3 w-full" onClick={onDrank}>
+                마셨어요, 기록할게요
+              </Button>
+            </div>
+          )}
         </Card>
 
+        {!wine.wish && (
         <Card aria-labelledby="ours">
           <CardTitle id="ours">우리 평가</CardTitle>
           <p className="px-5 text-[14px] text-g500">잔을 위아래로 밀어서 채워 주세요</p>
@@ -190,6 +202,9 @@ export function WineDetail({
             />
           </label>
         </Card>
+        )}
+
+        {!wine.wish && <DayRecord wine={wine} onPatch={patch} />}
 
         <OutsideCards ins={ins} insightsAt={wine.insightsAt} load={load} onFetch={fetchInsights} />
 
@@ -471,5 +486,79 @@ function AutoTextarea({ value, onChange, label, prefix }: { value: string; onCha
         className="w-full resize-none bg-transparent text-[15px] leading-normal text-g900 outline-none placeholder:text-g400"
       />
     </label>
+  );
+}
+
+/** Where you drank it, what you ate and where you bought it, so "어디서 얼마에 샀더라" has an answer. */
+function DayRecord({ wine, onPatch }: { wine: Wine; onPatch: (p: Partial<Wine>) => void }) {
+  const foodRef = useRef<HTMLInputElement>(null);
+  const fields: { key: "place" | "food" | "boughtAt" | "price"; label: string; placeholder: string }[] = [
+    { key: "place", label: "어디서", placeholder: "집, 식당 이름" },
+    { key: "food", label: "함께 먹은 것", placeholder: "스테이크, 치즈" },
+    { key: "boughtAt", label: "산 곳", placeholder: "이마트 성수점" },
+    { key: "price", label: "가격", placeholder: "29,900원" },
+  ];
+  return (
+    <Card aria-labelledby="day" className="overflow-hidden">
+      <CardTitle id="day">그날의 기록</CardTitle>
+      <div className="mt-1 divide-y divide-g200">
+        {fields.map((f) => (
+          <label key={f.key} className="flex items-center gap-4 px-5 py-3">
+            <span className="w-24 shrink-0 text-[15px] text-g600">{f.label}</span>
+            <input
+              key={wine[f.key] ?? ""}
+              defaultValue={wine[f.key] ?? ""}
+              placeholder={f.placeholder}
+              maxLength={60}
+              onBlur={(e) => {
+                const v = e.target.value.trim();
+                if (v !== (wine[f.key] ?? "")) onPatch({ [f.key]: v || undefined });
+              }}
+              className="min-w-0 flex-1 bg-transparent text-right text-[16px] text-g900 outline-none placeholder:text-g400"
+            />
+          </label>
+        ))}
+      </div>
+      <div className="border-t border-g200 p-4">
+        {wine.foodPhoto ? (
+          <div className="relative overflow-hidden rounded-[14px]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={wine.foodPhoto} alt="그날 사진" className="max-h-80 w-full object-cover" />
+            <div className="absolute right-2 bottom-2 flex gap-1.5">
+              <button type="button" onClick={() => foodRef.current?.click()} className="press rounded-full bg-white/90 px-3 py-1.5 text-[13px] font-semibold text-g800 backdrop-blur">
+                바꾸기
+              </button>
+              <button type="button" onClick={() => onPatch({ foodPhoto: undefined })} className="press rounded-full bg-white/90 px-3 py-1.5 text-[13px] font-semibold text-red backdrop-blur">
+                지우기
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => foodRef.current?.click()}
+            className="press flex h-24 w-full flex-col items-center justify-center gap-1 rounded-[14px] border border-dashed border-g300 text-[14px] font-medium text-g600"
+          >
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+              <circle cx="9" cy="10" r="1.6" />
+              <path d="M5 17l4.5-4.5 3 3L15 13l4 4" strokeLinejoin="round" />
+            </svg>
+            그날 사진 추가
+          </button>
+        )}
+        <input
+          ref={foodRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) onPatch({ foodPhoto: await fileToDataUrl(f, 900, 0.78) });
+          }}
+        />
+      </div>
+    </Card>
   );
 }
