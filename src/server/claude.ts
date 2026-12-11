@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
-import { InsightsSchema, LabelSchema, WebFindSchema } from "./insights-schema";
+import { InsightsSchema, LabelSchema, RecommendSchema, WebFindSchema } from "./insights-schema";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
 
@@ -90,6 +90,71 @@ export async function findWinesOnWeb(query: string) {
     return response.parsed_output.wines.slice(0, 6).map((w) => ({ ...w, imageUrl: isHttpUrl(w.imageUrl) }));
   }
   throw new InsightError("웹 검색이 너무 오래 걸려요. 잠시 후 다시 시도해 주세요.", 504);
+}
+
+const RECOMMEND_SYSTEM = `You are a wine buyer helping a Korean couple choose a bottle at a specific Korean store.
+Use web search to find wines currently sold at that store (or chain) in Korea within the budget,
+for example recent store listings, flyers, online mall pages, blog or community posts from the last year.
+For 편의점 consider GS25, CU, 세븐일레븐, 이마트24. For GS SHOP use its online listings.
+Prefer wines with good public ratings (e.g. Vivino) and recent evidence of being sold there.
+Report only prices and ratings you saw; use null when not seen. Do not invent wines.
+If taste notes are given, favour styles close to what they liked and avoid what they disliked.
+Write why and note in natural, concise Korean. Keep wine names in their original spelling.`;
+
+export interface RecommendInput {
+  store: string;
+  budget: string;
+  purpose: string;
+  taste?: { liked: string[]; disliked: string[]; notes: string[] };
+}
+
+/** Lists wines worth buying now at a given store, budget and occasion. */
+export async function recommendWines(input: RecommendInput) {
+  const lines = [`매장: ${input.store}`, `예산: ${input.budget}`, `목적: ${input.purpose}`];
+  if (input.taste) {
+    if (input.taste.liked.length) lines.push(`우리가 좋아한 와인: ${input.taste.liked.join("; ")}`);
+    if (input.taste.disliked.length) lines.push(`별로였던 와인: ${input.taste.disliked.join("; ")}`);
+    if (input.taste.notes.length) lines.push(`자주 고른 컵노트: ${input.taste.notes.join(", ")}`);
+  }
+  const messages: Anthropic.Beta.BetaMessageParam[] = [
+    { role: "user", content: `${lines.join("\n")}\n지금 이 매장에서 사기 좋은 와인을 추천해 주세요.` },
+  ];
+  for (let i = 0; i < 4; i++) {
+    const response = await getClient().beta.messages.parse({
+      model: MODEL,
+      max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: RECOMMEND_SYSTEM,
+      output_config: { effort: "medium", format: betaZodOutputFormat(RecommendSchema) },
+      tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 6 }],
+      messages,
+    });
+    if (response.stop_reason === "pause_turn") {
+      messages.push({ role: "assistant", content: response.content });
+      continue;
+    }
+    if (response.stop_reason === "refusal") throw new InsightError("이 조건으로는 추천할 수 없어요.", 422);
+    if (!response.parsed_output) throw new InsightError("추천을 정리하지 못했어요. 다시 시도해 주세요.");
+    const out = response.parsed_output;
+    return {
+      note: out.note ?? undefined,
+      picks: out.picks.slice(0, 8).map((p) => ({
+        name: p.name,
+        producer: p.producer ?? undefined,
+        type: p.type ?? undefined,
+        country: p.country ?? undefined,
+        region: p.region ?? undefined,
+        price: p.price ?? undefined,
+        store: p.store ?? undefined,
+        why: p.why,
+        rating: p.rating ?? undefined,
+        imageUrl: isHttpUrl(p.imageUrl) ?? undefined,
+        url: isHttpUrl(p.url) ?? undefined,
+      })),
+    };
+  }
+  throw new InsightError("추천을 찾는 데 너무 오래 걸려요. 잠시 후 다시 시도해 주세요.", 504);
 }
 
 /** Reads a wine label photo and returns the identified wine. */

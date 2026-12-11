@@ -75,6 +75,15 @@ export interface Wine {
   /** Tasting-note labels each person picked, e.g. 체리, 바닐라, or their own words. */
   tags?: Partial<Record<Person, string[]>>;
   drankAt?: string; // yyyy-mm-dd
+  /** On the "to drink" list: saved from a recommendation or search, not tasted yet. */
+  wish?: boolean;
+  /** Why it was saved and where to get it, e.g. "이마트 · 2만 원대 · 고기와 함께". */
+  wishNote?: string;
+  /** The day's record: where you drank it, what you ate, where you bought it. */
+  place?: string;
+  food?: string;
+  foodPhoto?: string; // data URL
+  boughtAt?: string;
   createdAt: number;
   updatedAt: number;
   insights?: Insights;
@@ -92,4 +101,24 @@ export interface Candidate {
   type?: WineType;
   region?: string;
   source: "openfoodfacts" | "wikipedia" | "web";
+}
+
+export interface Pick {
+  name: string;
+  producer?: string;
+  type?: WineType;
+  country?: string;
+  region?: string;
+  price?: string;
+  store?: string;
+  why: string;
+  rating?: string;
+  imageUrl?: string;
+  url?: string;
+}
+
+export interface Recommendation {
+  picks: Pick[];
+  note?: string;
+  at: number;
 }

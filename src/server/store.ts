@@ -60,3 +60,31 @@ export function authorized(req: Request) {
   if (!code) return true;
   return req.headers.get("x-cellar-passcode") === code;
 }
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** A recommendation computed in the last day for the same question, if any. */
+export async function cachedRecommendation<T>(key: string): Promise<{ data: T; at: number } | null> {
+  const d = await db();
+  if (!d) return null;
+  try {
+    const row = await d.prepare("SELECT data, created_at FROM rec_cache WHERE key = ?1").bind(key).first<{ data: string; created_at: number }>();
+    if (!row || Date.now() - row.created_at > DAY) return null;
+    return { data: JSON.parse(row.data) as T, at: row.created_at };
+  } catch {
+    return null; // table not migrated yet: behave as a cache miss
+  }
+}
+
+export async function saveRecommendation(key: string, data: unknown) {
+  const d = await db();
+  if (!d) return;
+  try {
+    await d
+      .prepare("INSERT INTO rec_cache (key, data, created_at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET data = excluded.data, created_at = excluded.created_at")
+      .bind(key, JSON.stringify(data), Date.now())
+      .run();
+  } catch {
+    // Caching is best effort.
+  }
+}

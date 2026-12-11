@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion, MotionConfig, useMotionValueEvent, useScroll } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Wine } from "@/lib/types";
 import { clearError, reload, remove, replaceAll, upsert, useCellar } from "@/lib/use-cellar";
 import { averageRating } from "@/lib/wine-utils";
@@ -9,14 +9,21 @@ import { CellarList } from "./cellar-list";
 import { CorkJar, JAR_CAPACITY } from "./cork-jar";
 import { CountUp } from "./count-up";
 import { PourGlass } from "./pour-glass";
+import { RecommendView } from "./recommend-view";
+import { ReportView } from "./report-view";
 import { SettingsSheet } from "./settings-sheet";
+import { TAB_TITLES, TabBar, type Tab } from "./tab-bar";
+import { WishList } from "./wish-list";
 import { Button, Card } from "./ui";
 import { WineDetail } from "./wine-detail";
 
 export function CellarApp() {
   const { wines, mode, error } = useCellar();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<null | "tasted" | "wish">(null);
+  const [tab, setTab] = useState<Tab>("cellar");
+  const tasted = useMemo(() => wines.filter((w) => !w.wish), [wines]);
+  const wishes = useMemo(() => wines.filter((w) => w.wish), [wines]);
   const [settings, setSettings] = useState(false);
   const [compact, setCompact] = useState(false);
   const { scrollY } = useScroll();
@@ -40,6 +47,17 @@ export function CellarApp() {
 
   const current = wines.find((w) => w.id === openId);
 
+  // Moving a bottle from the to-drink list into the cellar opens it, ready to rate.
+  const drank = useCallback(
+    (w: Wine) => {
+      const now = Date.now();
+      upsert({ ...w, wish: false, drankAt: new Date(now).toISOString().slice(0, 10), updatedAt: Math.max(now, w.updatedAt + 1) });
+      setTab("cellar");
+      open(w.id);
+    },
+    [open],
+  );
+
   return (
     <MotionConfig reducedMotion="user">
       <header
@@ -48,7 +66,7 @@ export function CellarApp() {
         <div className="mx-auto flex h-12 max-w-xl items-center justify-between px-3">
           <span className="w-11" />
           <motion.span animate={{ opacity: compact ? 1 : 0, y: compact ? 0 : 6 }} className="text-[17px] font-semibold" aria-hidden={!compact}>
-            우리 셀러
+            {TAB_TITLES[tab]}
           </motion.span>
           <button type="button" onClick={() => setSettings(true)} className="press grid h-11 w-11 place-items-center rounded-full text-g700" aria-label="설정">
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
@@ -60,8 +78,8 @@ export function CellarApp() {
         </div>
       </header>
 
-      <main className="mx-auto min-h-dvh max-w-xl px-4 pb-36">
-        <h1 className="px-1 pt-1 pb-4 text-[28px] leading-tight font-bold tracking-[-0.03em]">우리 셀러</h1>
+      <main className="mx-auto min-h-dvh max-w-xl px-4 pb-44">
+        <h1 className="px-1 pt-1 pb-4 text-[28px] leading-tight font-bold tracking-[-0.03em]">{TAB_TITLES[tab]}</h1>
 
         {mode === "locked" && (
           <button type="button" onClick={() => setSettings(true)} className="press mb-3 w-full rounded-[18px] bg-accent-soft p-4 text-left text-[15px] font-medium text-accent">
@@ -69,25 +87,38 @@ export function CellarApp() {
           </button>
         )}
 
-        {mode !== "loading" && wines.length === 0 ? (
-          <EmptyState onAdd={() => setAdding(true)} />
-        ) : wines.length > 0 ? (
-          <>
-            <Summary wines={wines} />
-            <CellarList wines={wines} onOpen={open} />
-          </>
-        ) : null}
+        {tab === "cellar" &&
+          (mode !== "loading" && tasted.length === 0 ? (
+            <EmptyState onAdd={() => setAdding("tasted")} />
+          ) : tasted.length > 0 ? (
+            <>
+              <Summary wines={tasted} />
+              <CellarList wines={tasted} onOpen={open} />
+            </>
+          ) : null)}
+        {tab === "wish" && <WishList wines={wishes} onOpen={open} onAdd={() => setAdding("wish")} onDrank={drank} onRecommend={() => setTab("recommend")} />}
+        {tab === "recommend" && <RecommendView wines={wines} onSave={upsert} />}
+        {tab === "report" && <ReportView wines={wines} onOpen={open} />}
       </main>
 
-      {wines.length > 0 && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas from-60% to-transparent px-4 pt-8 pb-safe">
+      {((tab === "cellar" && tasted.length > 0) || (tab === "wish" && wishes.length > 0)) && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 bg-gradient-to-t from-canvas from-60% to-transparent px-4 pt-8 pb-3">
           <div className="pointer-events-auto mx-auto max-w-xl">
-            <Button className="w-full" onClick={() => setAdding(true)}>
-              와인 기록하기
+            <Button className="w-full" onClick={() => setAdding(tab === "wish" ? "wish" : "tasted")}>
+              {tab === "wish" ? "마실 와인 추가" : "와인 기록하기"}
             </Button>
           </div>
         </div>
       )}
+
+      <TabBar
+        tab={tab}
+        wishCount={wishes.length}
+        onChange={(t) => {
+          setTab(t);
+          window.scrollTo({ top: 0 });
+        }}
+      />
 
       <AnimatePresence>
         {current && (
@@ -100,16 +131,18 @@ export function CellarApp() {
               remove(current.id);
             }}
             onClose={close}
+            onDrank={() => drank(current)}
           />
         )}
       </AnimatePresence>
 
       <AddSheet
-        open={adding}
-        onClose={() => setAdding(false)}
+        open={adding !== null}
+        wish={adding === "wish"}
+        onClose={() => setAdding(null)}
         onAdd={(w: Wine) => {
           upsert(w);
-          setAdding(false);
+          setAdding(null);
           open(w.id);
         }}
       />

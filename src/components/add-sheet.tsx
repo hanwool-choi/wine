@@ -31,16 +31,16 @@ function matches(term: string, c: Candidate) {
   return words.length > 0 && words.every((w) => hay.includes(w));
 }
 
-export function AddSheet({ open, onClose, onAdd }: { open: boolean; onClose: () => void; onAdd: (w: Wine) => void }) {
+export function AddSheet({ open, wish = false, onClose, onAdd }: { open: boolean; wish?: boolean; onClose: () => void; onAdd: (w: Wine) => void }) {
   return (
-    <Sheet open={open} onClose={onClose} label="와인 추가">
-      <AddBody onAdd={onAdd} />
+    <Sheet open={open} onClose={onClose} label={wish ? "마실 와인 추가" : "와인 추가"}>
+      <AddBody onAdd={onAdd} wish={wish} />
     </Sheet>
   );
 }
 
 // Mounted only while the sheet is open, so every visit starts with a clean search.
-function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
+function AddBody({ onAdd, wish }: { onAdd: (w: Wine) => void; wish: boolean }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<{ term: string; list: Candidate[] }>({ term: "", list: [] });
   const [searching, setSearching] = useState(false);
@@ -164,7 +164,8 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
       photo: photo ?? undefined,
       ratings: {},
       notes: {},
-      drankAt: new Date().toISOString().slice(0, 10),
+      drankAt: wish ? undefined : new Date().toISOString().slice(0, 10),
+      wish: wish || undefined,
       createdAt: now,
       updatedAt: now,
     });
@@ -191,7 +192,7 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
   return (
     <>
       <div className="px-5 pb-3">
-        <h2 className="text-[22px] font-bold tracking-[-0.02em]">어떤 와인을 마셨나요?</h2>
+        <h2 className="text-[22px] font-bold tracking-[-0.02em]">{wish ? "어떤 와인을 마셔 볼까요?" : "어떤 와인을 마셨나요?"}</h2>
         <div className="mt-4 flex gap-2">
           <label className="flex h-12 flex-1 items-center gap-2 rounded-[14px] bg-fill px-3.5">
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0 text-g500" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
