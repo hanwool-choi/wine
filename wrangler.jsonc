@@ -14,7 +14,7 @@
       // `npx wrangler d1 create our-cellar` 로 만든 뒤 출력된 database_id를 아래에 붙여 넣으세요.
       "binding": "DB",
       "database_name": "our-cellar",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "database_id": "5adb5503-c94e-412e-8e53-2a91fd867575",
       "migrations_dir": "migrations"
     }
   ],
