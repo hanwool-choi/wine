@@ -21,14 +21,14 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
       {open && (
         <div className="fixed inset-0 z-40" role="dialog" aria-modal aria-label={label}>
           <motion.div
-            className="absolute inset-0 bg-ink/35"
+            className="absolute inset-0 bg-black/40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
           />
           <motion.div
-            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] max-w-xl flex-col rounded-t-[28px] bg-shelf pb-safe"
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] max-w-xl flex-col rounded-t-[24px] bg-card pb-safe"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
@@ -43,7 +43,7 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
             }}
           >
             <div className="flex cursor-grab touch-none justify-center pt-3 pb-2" onPointerDown={(e) => drag.start(e)}>
-              <span className="h-1.5 w-10 rounded-full bg-line" />
+              <span className="h-1.5 w-10 rounded-full bg-g200" />
             </div>
             {children}
           </motion.div>

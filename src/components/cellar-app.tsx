@@ -1,12 +1,15 @@
 "use client";
-import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { AnimatePresence, motion, MotionConfig, useMotionValueEvent, useScroll } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import type { Wine } from "@/lib/types";
 import { clearError, reload, remove, replaceAll, upsert, useCellar } from "@/lib/use-cellar";
+import { averageRating } from "@/lib/wine-utils";
 import { AddSheet } from "./add-sheet";
 import { CellarList } from "./cellar-list";
+import { CountUp } from "./count-up";
 import { PourGlass } from "./pour-glass";
 import { SettingsSheet } from "./settings-sheet";
+import { Button, Card } from "./ui";
 import { WineDetail } from "./wine-detail";
 
 export function CellarApp() {
@@ -14,6 +17,9 @@ export function CellarApp() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, "change", (y) => setCompact(y > 44));
 
   // The phone's back gesture should close the wine, not leave the app.
   useEffect(() => {
@@ -32,54 +38,53 @@ export function CellarApp() {
   }, []);
 
   const current = wines.find((w) => w.id === openId);
-  const rated = wines.filter((w) => Object.values(w.ratings).some(Boolean)).length;
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="mx-auto min-h-dvh max-w-xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32">
-        <header className="flex items-start justify-between pt-3 pb-4">
-          <div>
-            <h1 className="text-[34px] leading-none font-bold tracking-[-0.035em]">우리 셀러</h1>
-            {wines.length > 0 && (
-              <p className="num mt-2.5 text-[15px] text-ink-2">
-                함께 마신 와인 {wines.length}병{rated < wines.length && `, 아직 평가 안 한 ${wines.length - rated}병`}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setSettings(true)}
-            className="-mr-2 grid h-11 w-11 place-items-center rounded-full active:bg-shelf"
-            aria-label="설정"
-          >
-            <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-              <path d="M4 7h10M18 7h2M4 17h4M12 17h8" strokeLinecap="round" />
-              <circle cx="16" cy="7" r="2" />
-              <circle cx="10" cy="17" r="2" />
+      <header
+        className={`pt-safe sticky top-0 z-20 transition-colors duration-200 ${compact ? "bg-canvas/85 backdrop-blur-xl" : "bg-canvas"}`}
+      >
+        <div className="mx-auto flex h-12 max-w-xl items-center justify-between px-3">
+          <span className="w-11" />
+          <motion.span animate={{ opacity: compact ? 1 : 0, y: compact ? 0 : 6 }} className="text-[17px] font-semibold" aria-hidden={!compact}>
+            우리 셀러
+          </motion.span>
+          <button type="button" onClick={() => setSettings(true)} className="press grid h-11 w-11 place-items-center rounded-full text-g700" aria-label="설정">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
+              <path d="M4 7h9M17 7h3M4 17h3M11 17h9" strokeLinecap="round" />
+              <circle cx="15" cy="7" r="2.2" />
+              <circle cx="9" cy="17" r="2.2" />
             </svg>
           </button>
-        </header>
+        </div>
+      </header>
 
-        {mode !== "loading" && wines.length === 0 && <EmptyState onAdd={() => setAdding(true)} />}
+      <main className="mx-auto min-h-dvh max-w-xl px-4 pb-36">
+        <h1 className="px-1 pt-1 pb-4 text-[28px] leading-tight font-bold tracking-[-0.03em]">우리 셀러</h1>
+
         {mode === "locked" && (
-          <button type="button" onClick={() => setSettings(true)} className="mb-4 w-full rounded-2xl bg-claret-soft p-4 text-left text-sm text-claret">
-            함께 쓰는 셀러가 암호로 잠겨 있어요. 설정에서 암호를 입력해 주세요.
+          <button type="button" onClick={() => setSettings(true)} className="press mb-3 w-full rounded-[18px] bg-blue-soft p-4 text-left text-[15px] font-medium text-blue">
+            함께 쓰는 셀러가 잠겨 있어요. 눌러서 암호를 입력해 주세요.
           </button>
         )}
 
-        <CellarList wines={wines} onOpen={open} />
+        {mode !== "loading" && wines.length === 0 ? (
+          <EmptyState onAdd={() => setAdding(true)} />
+        ) : wines.length > 0 ? (
+          <>
+            <Summary wines={wines} />
+            <CellarList wines={wines} onOpen={open} />
+          </>
+        ) : null}
       </main>
 
       {wines.length > 0 && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center bg-gradient-to-t from-glass via-glass/80 to-transparent px-5 pt-10 pb-safe">
-          <motion.button
-            type="button"
-            onClick={() => setAdding(true)}
-            whileTap={{ scale: 0.96 }}
-            className="pointer-events-auto h-14 w-full max-w-sm rounded-full bg-ink text-[16px] font-semibold text-shelf shadow-[0_10px_30px_-12px_rgba(24,33,28,0.6)]"
-          >
-            마신 와인 기록하기
-          </motion.button>
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas from-60% to-transparent px-4 pt-8 pb-safe">
+          <div className="pointer-events-auto mx-auto max-w-xl">
+            <Button className="w-full" onClick={() => setAdding(true)}>
+              와인 기록하기
+            </Button>
+          </div>
         </div>
       )}
 
@@ -113,14 +118,14 @@ export function CellarApp() {
         {error && (
           <motion.div
             role="status"
-            initial={{ y: 40, opacity: 0 }}
+            initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 40, opacity: 0 }}
-            className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-shelf"
+            exit={{ y: -20, opacity: 0 }}
+            className="fixed inset-x-4 top-[max(0.75rem,env(safe-area-inset-top))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-g800/95 px-4 py-3.5 text-[15px] text-white backdrop-blur"
           >
             {error}
-            <button type="button" onClick={clearError} className="shrink-0 font-semibold">
-              닫기
+            <button type="button" onClick={clearError} className="shrink-0 font-semibold text-blue-soft">
+              확인
             </button>
           </motion.div>
         )}
@@ -129,25 +134,50 @@ export function CellarApp() {
   );
 }
 
+function Summary({ wines }: { wines: Wine[] }) {
+  const avgs = wines.map(averageRating).filter((v): v is number => v != null);
+  const avg = avgs.length ? avgs.reduce((a, b) => a + b, 0) / avgs.length : null;
+  const month = new Date().toISOString().slice(0, 7);
+  const thisMonth = wines.filter((w) => w.drankAt?.startsWith(month)).length;
+  const stats = [
+    { label: "함께 마신 와인", value: wines.length, unit: "병", decimals: 0 },
+    { label: "평균 별점", value: avg, unit: "", decimals: 1 },
+    { label: "이번 달", value: thisMonth, unit: "병", decimals: 0 },
+  ];
+  return (
+    <Card className="grid grid-cols-3 px-2 py-5">
+      {stats.map((s, i) => (
+        <div key={s.label} className={`px-3 ${i ? "border-l border-g200" : ""}`}>
+          <p className="text-[13px] text-g600">{s.label}</p>
+          <p className="mt-1 text-[22px] leading-none font-bold tracking-tight text-g900">
+            {s.value == null ? "-" : <CountUp value={s.value} decimals={s.decimals} />}
+            <span className="ml-0.5 text-[15px] font-semibold text-g700">{s.unit}</span>
+          </p>
+        </div>
+      ))}
+    </Card>
+  );
+}
+
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   const [v, setV] = useState(0);
-  // The one orchestrated moment: the glass pours itself once when the cellar is empty.
+  // One orchestrated moment: the glass pours itself once when the cellar is empty.
   useEffect(() => {
     const t = setTimeout(() => setV(3.5), 450);
     return () => clearTimeout(t);
   }, []);
   return (
-    <section className="flex flex-col items-start pt-14">
+    <Card className="flex flex-col items-center px-6 pt-10 pb-6 text-center">
       <PourGlass value={v} onChange={setV} label="연습용 잔" />
-      <h2 className="mt-8 text-2xl leading-snug font-bold tracking-tight">
-        첫 병을 기록해 보세요.
-      </h2>
-      <p className="mt-3 max-w-[30ch] text-[16px] leading-relaxed text-ink-2">
-        이름을 검색하거나 라벨을 찍으면 사진과 다른 사람들의 평점, 향미를 찾아 붙여 둘게요. 별점은 잔을 채워서 매겨요.
+      <h2 className="mt-6 text-[22px] leading-snug font-bold tracking-[-0.02em]">첫 와인을 기록해 보세요</h2>
+      <p className="mt-2 text-[15px] leading-relaxed text-g600">
+        이름을 검색하거나 라벨을 찍으면
+        <br />
+        사진과 평점, 향을 찾아서 채워 드려요
       </p>
-      <button type="button" onClick={onAdd} className="mt-8 h-14 rounded-full bg-ink px-7 text-[16px] font-semibold text-shelf active:scale-[0.97]">
-        마신 와인 기록하기
-      </button>
-    </section>
+      <Button className="mt-8 w-full" onClick={onAdd}>
+        와인 기록하기
+      </Button>
+    </Card>
   );
 }

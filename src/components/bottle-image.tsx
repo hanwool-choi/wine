@@ -16,7 +16,7 @@ export function BottleImage({ src, type, alt, className = "" }: { src?: string; 
   const [broken, setBroken] = useState<string | null>(null);
   const show = src && broken !== src;
   return (
-    <div className={`relative overflow-hidden bg-shelf ${className}`}>
+    <div className={`relative overflow-hidden bg-fill-2 ${className}`}>
       {show ? (
         // External hosts vary per wine, so a plain img avoids a remote-image allowlist.
         // eslint-disable-next-line @next/next/no-img-element
@@ -35,7 +35,7 @@ export function BottleImage({ src, type, alt, className = "" }: { src?: string; 
             fill={TINT[type]}
             opacity={0.9}
           />
-          <rect x="9" y="56" width="22" height="20" rx="1.5" fill="var(--color-shelf)" opacity={0.85} />
+          <rect x="9" y="56" width="22" height="20" rx="1.5" fill="#fff" opacity={0.9} />
         </svg>
       )}
     </div>

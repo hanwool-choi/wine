@@ -6,7 +6,7 @@ import { WINE_TYPES } from "@/lib/types";
 import { useSettings } from "@/lib/settings";
 import { averageRating } from "@/lib/wine-utils";
 import { BottleImage } from "./bottle-image";
-import { PourGlass } from "./pour-glass";
+import { Card } from "./ui";
 
 type Sort = "recent" | "best";
 
@@ -16,7 +16,7 @@ export function CellarList({ wines, onOpen }: { wines: Wine[]; onOpen: (id: stri
   const [sort, setSort] = useState<Sort>("recent");
   const [query, setQuery] = useState("");
 
-  const presentTypes = useMemo(() => WINE_TYPES.filter((t) => wines.some((w) => w.type === t.id)), [wines]);
+  const tabs = useMemo(() => [{ id: "all" as const, label: "전체" }, ...WINE_TYPES.filter((t) => wines.some((w) => w.type === t.id))], [wines]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -30,91 +30,92 @@ export function CellarList({ wines, onOpen }: { wines: Wine[]; onOpen: (id: stri
       );
   }, [wines, type, sort, query]);
 
-  if (!wines.length) return null;
-
   return (
-    <>
-      <div className="sticky top-0 z-10 -mx-5 bg-glass/90 px-5 pt-2 pb-3 backdrop-blur-md">
-        <div className="flex items-center gap-2">
-        <label className="block flex-1">
+    <Card className="mt-3 overflow-hidden" aria-label="와인 목록">
+      <div className="px-5 pt-5">
+        <label className="flex h-11 items-center gap-2 rounded-xl bg-fill px-3.5">
+          <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0 text-g500" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M16 16l4 4" strokeLinecap="round" />
+          </svg>
           <span className="sr-only">셀러에서 찾기</span>
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="셀러에서 찾기"
-            className="h-11 w-full rounded-full bg-shelf px-4 text-[16px] outline-none placeholder:text-ink-3 focus:ring-2 focus:ring-ink/15"
+            placeholder="이름, 생산자, 지역으로 찾기"
+            className="h-full w-full bg-transparent text-[16px] text-g900 outline-none placeholder:text-g500"
           />
         </label>
-          <button
-            type="button"
-            onClick={() => setSort((s) => (s === "recent" ? "best" : "recent"))}
-            className="h-11 shrink-0 rounded-full px-3 text-sm font-medium text-ink-2 active:bg-shelf"
-            aria-label={`정렬 바꾸기, 지금은 ${sort === "recent" ? "최근 마신 순" : "평점 높은 순"}`}
-          >
-            {sort === "recent" ? "최근 순" : "평점 순"}
-          </button>
-        </div>
-        <div className="no-scrollbar -mx-5 mt-3 flex items-center gap-1.5 overflow-x-auto px-5">
-          {[{ id: "all" as const, label: "전체" }, ...presentTypes].map((t) => (
+      </div>
+
+      <div className="mt-2 flex items-center border-b border-g200 pl-3">
+        <div className="no-scrollbar flex flex-1 overflow-x-auto" role="tablist" aria-label="종류">
+          {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
-              aria-pressed={type === t.id}
+              role="tab"
+              aria-selected={type === t.id}
               onClick={() => setType(t.id)}
-              className="relative shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium text-ink-2 aria-pressed:text-shelf"
+              className="relative shrink-0 px-2.5 py-3 text-[15px] font-semibold text-g500 transition-colors aria-selected:text-g900"
             >
+              {t.label}
               {type === t.id && (
-                <motion.span layoutId="type-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 38 }} />
+                <motion.span layoutId="tab-line" className="absolute inset-x-2.5 -bottom-px h-[2px] rounded-full bg-g900" transition={{ type: "spring", stiffness: 500, damping: 40 }} />
               )}
-              <span className="relative">{t.label}</span>
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={() => setSort((s) => (s === "recent" ? "best" : "recent"))}
+          className="flex shrink-0 items-center gap-0.5 px-4 py-3 text-[14px] font-medium text-g600"
+          aria-label={`정렬 바꾸기, 지금은 ${sort === "recent" ? "최근 마신 순" : "별점 높은 순"}`}
+        >
+          {sort === "recent" ? "최근 순" : "별점 순"}
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+            <path d="M8 10l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
       </div>
 
-      <ul className="mt-1">
+      <ul className="py-1.5">
         <AnimatePresence initial={false}>
           {shown.map((w) => {
             const avg = averageRating(w);
+            const sub = [w.producer || w.region || w.country, w.vintage].filter(Boolean).join(", ");
             return (
-              <motion.li key={w.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: -24 }}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(w.id)}
-                  className="group flex w-full items-center gap-4 py-3 text-left transition-transform active:scale-[0.985]"
-                >
-                  <motion.div layoutId={`bottle-${w.id}`} className="shrink-0 overflow-hidden rounded-2xl">
-                    <BottleImage src={w.photo || w.imageUrl} type={w.type} alt="" className="h-[92px] w-[68px]" />
+              <motion.li key={w.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <button type="button" onClick={() => onOpen(w.id)} className="press-row flex w-full items-center gap-4 px-5 py-3 text-left">
+                  <motion.div layoutId={`bottle-${w.id}`} className="shrink-0 overflow-hidden rounded-[14px]">
+                    <BottleImage src={w.photo || w.imageUrl} type={w.type} alt="" className="h-[68px] w-[52px]" />
                   </motion.div>
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-[17px] leading-snug font-semibold tracking-[-0.01em]">
-                      {w.name}
-                      {w.vintage && <span className="num ml-1.5 font-normal text-ink-3">{w.vintage}</span>}
-                    </p>
-                    <p className="mt-0.5 truncate text-sm text-ink-3">{w.producer || w.region || w.country || " "}</p>
-                    <div className="mt-2 flex items-center gap-3 text-[13px] text-ink-2">
+                    <p className="line-clamp-2 text-[16px] leading-[1.35] font-semibold text-g900">{w.name}</p>
+                    {sub && <p className="mt-0.5 truncate text-[14px] text-g600">{sub}</p>}
+                    <p className="num mt-1 flex gap-3 text-[13px] text-g500">
                       {(["a", "b"] as const).map((who) => (
-                        <span key={who} className="flex items-center gap-1">
-                          <PourGlass value={w.ratings[who] ?? 0} label={names[who]} size="sm" />
-                          <span className="num">{w.ratings[who]?.toFixed(1) ?? "–"}</span>
-                          <span className="text-ink-3">{names[who]}</span>
+                        <span key={who}>
+                          {names[who]} <span className={w.ratings[who] ? "font-semibold text-g700" : ""}>{w.ratings[who]?.toFixed(1) ?? "-"}</span>
                         </span>
                       ))}
-                    </div>
+                    </p>
                   </div>
-                  {avg != null && (
-                    <span className="num self-start pt-1 text-[22px] font-bold tracking-tight text-claret" aria-label={`평균 ${avg}점`}>
-                      {avg.toFixed(1)}
-                    </span>
-                  )}
+                  <div className="shrink-0 text-right">
+                    {avg != null ? (
+                      <span className="num text-[20px] font-bold tracking-tight text-wine">{avg.toFixed(1)}</span>
+                    ) : (
+                      <span className="rounded-md bg-blue-soft px-2 py-1 text-[12px] font-semibold text-blue">평가 전</span>
+                    )}
+                  </div>
                 </button>
               </motion.li>
             );
           })}
         </AnimatePresence>
       </ul>
-      {shown.length === 0 && <p className="py-10 text-center text-sm text-ink-3">조건에 맞는 와인이 없어요.</p>}
-    </>
+      {shown.length === 0 && <p className="px-5 pt-6 pb-10 text-center text-[15px] text-g500">찾는 와인이 없어요</p>}
+    </Card>
   );
 }

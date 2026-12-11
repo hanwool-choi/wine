@@ -96,17 +96,17 @@ export function PourGlass({ value, onChange, label, size = "lg" }: Props) {
             <motion.path
               style={{ x: waveX }}
               d="M-20 0 Q-12.5 -2.2 -5 0 T10 0 T25 0 T40 0 T55 0 T70 0 T85 0 V60 H-20 Z"
-              className="fill-claret"
+              className="fill-wine"
             />
           </motion.g>
         </g>
-        <path d={BOWL} fill="none" className="stroke-ink" strokeWidth={size === "lg" ? 1.6 : 3} strokeLinejoin="round" />
-        <path d="M30 52 V82" className="stroke-ink" strokeWidth={size === "lg" ? 1.6 : 3} />
-        <path d="M18 84 H42" className="stroke-ink" strokeWidth={size === "lg" ? 1.6 : 3} strokeLinecap="round" />
+        <path d={BOWL} fill="none" className="stroke-g900" strokeWidth={size === "lg" ? 1.4 : 3} strokeLinejoin="round" />
+        <path d="M30 52 V82" className="stroke-g900" strokeWidth={size === "lg" ? 1.4 : 3} />
+        <path d="M18 84 H42" className="stroke-g900" strokeWidth={size === "lg" ? 1.4 : 3} strokeLinecap="round" />
         {size === "lg" &&
           [1, 2, 3, 4].map((i) => {
             const y = BOWL_BOTTOM - (i / 5) * (BOWL_BOTTOM - BOWL_TOP);
-            return <line key={i} x1={51.5} x2={55} y1={y} y2={y} className="stroke-ink-3" strokeWidth={0.8} />;
+            return <line key={i} x1={51.5} x2={55} y1={y} y2={y} className="stroke-g300" strokeWidth={1} />;
           })}
       </svg>
     </div>

@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "둘이 함께 마신 와인을 기록하는 노트",
     start_url: "/",
     display: "standalone",
-    background_color: "#e7ebe4",
-    theme_color: "#e7ebe4",
+    background_color: "#f2f4f6",
+    theme_color: "#f2f4f6",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

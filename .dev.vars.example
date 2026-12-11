@@ -1,0 +1,11 @@
+# 로컬 개발용 비밀값. `cp .dev.vars.example .dev.vars` 후 채우세요.
+# 배포 환경에는 `npx wrangler secret put ANTHROPIC_API_KEY` 로 넣습니다.
+
+# 외부 평점·리뷰·향미 검색과 라벨 사진 인식 (Claude). 없으면 이 두 기능만 꺼지고 나머지는 동작해요.
+ANTHROPIC_API_KEY=
+
+# 선택: 셀러 암호. 설정하면 앱 설정에서 같은 암호를 넣은 기기만 읽고 쓸 수 있어요.
+CELLAR_PASSCODE=
+
+# 선택: 모델 변경 (기본 claude-opus-5-5)
+# CLAUDE_MODEL=

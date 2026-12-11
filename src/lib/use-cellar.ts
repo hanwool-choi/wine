@@ -4,6 +4,8 @@ import type { Wine } from "./types";
 import { authHeaders } from "./settings";
 
 const LOCAL_KEY = "cellar:wines";
+const SYNCED_KEY = "cellar:synced";
+const PENDING_KEY = "cellar:pending";
 
 export type SyncMode = "loading" | "local" | "shared" | "locked";
 
@@ -43,13 +45,23 @@ function writeLocal(wines: Wine[]) {
   }
 }
 
+function markPending(id: string, pending: boolean) {
+  const ids = new Set<string>(JSON.parse(localStorage.getItem(PENDING_KEY) || "[]"));
+  if (pending) ids.add(id);
+  else ids.delete(id);
+  localStorage.setItem(PENDING_KEY, JSON.stringify([...ids]));
+}
+
+/** Sends one bottle to the server; if that fails it is retried on the next sync. */
 async function push(w: Wine) {
+  markPending(w.id, true);
   const res = await fetch("/api/wines", {
     method: "PUT",
     headers: { "content-type": "application/json", ...authHeaders() },
     body: JSON.stringify(w),
   });
   if (!res.ok) throw new Error(String(res.status));
+  markPending(w.id, false);
 }
 
 export async function reload() {
@@ -58,14 +70,22 @@ export async function reload() {
   try {
     const res = await fetch("/api/wines", { headers: authHeaders(), cache: "no-store" });
     if (res.status === 401) return set({ mode: "locked" });
-    const data = (await res.json()) as { shared: boolean; wines?: Wine[] };
+    const data = (await res.json()) as { shared: boolean; wines?: Wine[]; deleted?: string[] };
     if (!data.shared) return set({ mode: "local", wines: local });
     const remote = data.wines ?? [];
-    // First connection: carry over anything recorded on this phone before sharing was set up.
+    const deleted = new Set(data.deleted ?? []);
     const remoteIds = new Set(remote.map((w) => w.id));
-    const orphans = local.filter((w) => !remoteIds.has(w.id));
-    await Promise.all(orphans.map(push));
-    const merged = [...remote, ...orphans];
+    // Bottles the server hasn't seen: everything on the first connection, afterwards only
+    // edits made while offline (never ones the other phone deleted).
+    const firstSync = !localStorage.getItem(SYNCED_KEY);
+    const pending = new Set<string>(JSON.parse(localStorage.getItem(PENDING_KEY) || "[]"));
+    const unsent = local.filter((w) => !deleted.has(w.id) && (firstSync ? !remoteIds.has(w.id) : pending.has(w.id)));
+    await Promise.all(unsent.map(push));
+    localStorage.setItem(SYNCED_KEY, "1");
+    localStorage.setItem(PENDING_KEY, "[]");
+    const byId = new Map(remote.map((w) => [w.id, w]));
+    for (const w of unsent) if ((byId.get(w.id)?.updatedAt ?? 0) <= w.updatedAt) byId.set(w.id, w);
+    const merged = [...byId.values()];
     writeLocal(merged);
     set({ mode: "shared", wines: merged });
   } catch {
@@ -79,6 +99,7 @@ function subscribe(cb: () => void) {
     started = true;
     void reload();
     window.addEventListener("focus", () => state.mode === "shared" && void reload());
+    window.addEventListener("online", () => void reload());
   }
   return () => listeners.delete(cb);
 }
@@ -88,7 +109,7 @@ export function upsert(wine: Wine) {
   const wines = exists ? state.wines.map((w) => (w.id === wine.id ? wine : w)) : [wine, ...state.wines];
   writeLocal(wines);
   set({ wines });
-  if (state.mode === "shared") push(wine).catch(() => set({ error: "서버에 저장하지 못했어요. 연결을 확인해 주세요." }));
+  if (state.mode === "shared") push(wine).catch(() => set({ error: "지금은 이 폰에만 저장됐어요. 연결되면 자동으로 올릴게요." }));
 }
 
 export function remove(id: string) {

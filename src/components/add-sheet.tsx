@@ -7,6 +7,7 @@ import { fileToDataUrl } from "@/lib/image";
 import { guessType, newId, splitVintage } from "@/lib/wine-utils";
 import { BottleImage } from "./bottle-image";
 import { Sheet } from "./sheet";
+import { Spinner } from "./ui";
 
 interface Label {
   found: boolean;
@@ -117,29 +118,31 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
   return (
     <>
       <div className="px-5 pb-3">
-        <h2 className="text-xl font-bold tracking-tight">어떤 와인을 마셨나요?</h2>
+        <h2 className="text-[22px] font-bold tracking-[-0.02em]">어떤 와인을 마셨나요?</h2>
         <div className="mt-4 flex gap-2">
-          <label className="relative flex-1">
+          <label className="flex h-12 flex-1 items-center gap-2 rounded-[14px] bg-fill px-3.5">
+            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0 text-g500" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="M16 16l4 4" strokeLinecap="round" />
+            </svg>
             <span className="sr-only">와인 이름</span>
             <input
               autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="이름이나 생산자, 빈티지"
+              placeholder="이름, 생산자, 빈티지"
               enterKeyHint="search"
-              className="h-12 w-full rounded-2xl border border-line bg-white px-4 text-[16px] outline-none placeholder:text-ink-3 focus:border-ink"
+              className="h-full w-full bg-transparent text-[16px] text-g900 outline-none placeholder:text-g500"
             />
-            {(searching || reading) && (
-              <span className="absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-line border-t-ink" />
-            )}
+            {(searching || reading) && <Spinner className="shrink-0" />}
           </label>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink text-shelf active:scale-95"
+            className="press grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-blue-soft text-blue"
             aria-label="라벨 사진으로 찾기"
           >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
               <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" />
               <circle cx="12" cy="12.5" r="3.4" />
             </svg>
@@ -160,19 +163,14 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
 
         <AnimatePresence>
           {(photo || notice) && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <div className="mt-3 flex items-center gap-3 rounded-2xl bg-glass p-2.5">
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+              <div className="mt-3 flex items-center gap-3 rounded-[14px] bg-blue-soft p-3">
                 {photo && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={photo} alt="찍은 라벨" className="h-14 w-11 rounded-lg object-cover" />
+                  <img src={photo} alt="찍은 라벨" className="h-12 w-9 rounded-md object-cover" />
                 )}
-                <p className="text-sm leading-snug text-ink-2">
-                  {reading ? "라벨을 읽고 있어요" : notice ?? "라벨에서 찾은 이름으로 검색했어요. 사진은 이 와인에 함께 저장돼요."}
+                <p className="text-[14px] leading-snug text-g800">
+                  {reading ? "라벨을 읽고 있어요" : notice ?? "라벨에서 찾은 이름으로 검색했어요. 사진도 함께 저장돼요."}
                 </p>
               </div>
             </motion.div>
@@ -180,22 +178,23 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
         </AnimatePresence>
       </div>
 
-      <ul className="no-scrollbar min-h-40 flex-1 overflow-y-auto px-3 pb-4">
+      <ul className="no-scrollbar min-h-48 flex-1 overflow-y-auto pb-4">
         {term.length >= 1 && (
           <li>
-            <button
-              type="button"
-              onClick={() => create({ name: term })}
-              className="flex w-full items-center gap-3 rounded-2xl px-2 py-3 text-left active:bg-glass"
-            >
-              <span className="grid h-16 w-12 place-items-center rounded-xl border border-dashed border-ink-3 text-xl text-ink-2">+</span>
+            <button type="button" onClick={() => create({ name: term })} className="press-row flex w-full items-center gap-4 px-5 py-3 text-left">
+              <span className="grid h-[60px] w-[46px] shrink-0 place-items-center rounded-xl bg-blue-soft text-blue">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
+                  <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+                </svg>
+              </span>
               <span className="min-w-0">
-                <span className="block truncate font-semibold">‘{term}’ 그대로 추가</span>
-                <span className="block text-sm text-ink-3">사진과 외부 평가는 나중에 채울 수 있어요</span>
+                <span className="block truncate text-[16px] font-semibold text-g900">‘{term}’ 추가하기</span>
+                <span className="mt-0.5 block text-[14px] text-g500">사진과 평점은 자동으로 찾아 채워요</span>
               </span>
             </button>
           </li>
         )}
+        {shownResults.length > 0 && <li className="px-5 pt-4 pb-1 text-[13px] font-semibold text-g500">검색 결과</li>}
         {shownResults.map((c, i) => (
           <motion.li key={c.key} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.025 }}>
             <button
@@ -211,12 +210,12 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
                   hint: c.description,
                 })
               }
-              className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left active:bg-glass"
+              className="press-row flex w-full items-center gap-4 px-5 py-2.5 text-left"
             >
-              <BottleImage src={c.imageUrl} type={guessType(`${c.name} ${c.description ?? ""}`)} alt="" className="h-16 w-12 shrink-0 rounded-xl !bg-glass" />
+              <BottleImage src={c.imageUrl} type={guessType(`${c.name} ${c.description ?? ""}`)} alt="" className="h-[60px] w-[46px] shrink-0 rounded-xl" />
               <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 font-semibold leading-snug">{c.name}</span>
-                <span className="mt-0.5 block truncate text-sm text-ink-3">
+                <span className="line-clamp-2 text-[16px] leading-snug font-semibold text-g900">{c.name}</span>
+                <span className="mt-0.5 block truncate text-[14px] text-g500">
                   {c.producer ?? c.description ?? (c.source === "wikipedia" ? "위키백과" : "Open Food Facts")}
                 </span>
               </span>
@@ -224,8 +223,8 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
           </motion.li>
         ))}
         {searchedNothing && (
-          <li className="px-3 py-6 text-sm leading-relaxed text-ink-3">
-            공개 데이터에서 맞는 병을 찾지 못했어요. 위의 ‘그대로 추가’를 누르면 외부 평점과 사진을 웹에서 찾아 채워요.
+          <li className="px-5 py-6 text-[14px] leading-relaxed text-g500">
+            공개 데이터에서 맞는 병을 찾지 못했어요. 위의 ‘추가하기’를 누르면 웹에서 사진과 평점을 찾아요.
           </li>
         )}
       </ul>
