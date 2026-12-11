@@ -50,7 +50,7 @@ export function SettingsSheet({
                 defaultValue={settings.names[who]}
                 maxLength={8}
                 onBlur={(e) =>
-                  saveSettings({ ...settings, names: { ...settings.names, [who]: e.target.value.trim() || (who === "a" ? "나" : "아내") } })
+                  saveSettings({ ...settings, names: { ...settings.names, [who]: e.target.value.trim() || (who === "a" ? "나" : "수하💜") } })
                 }
               />
             ))}

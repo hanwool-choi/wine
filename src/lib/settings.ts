@@ -7,7 +7,7 @@ export interface Settings {
 }
 
 const KEY = "cellar:settings";
-const DEFAULTS: Settings = { names: { a: "나", b: "아내" }, passcode: "" };
+const DEFAULTS: Settings = { names: { a: "나", b: "수하💜" }, passcode: "" };
 const listeners = new Set<() => void>();
 let cache: Settings | null = null;
 
@@ -16,6 +16,8 @@ function read(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     cache = raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS;
+    // Earlier default name; devices that never changed it pick up the new one.
+    if (cache!.names.b === "아내") cache = { ...cache!, names: { ...cache!.names, b: DEFAULTS.names.b } };
   } catch {
     cache = DEFAULTS;
   }

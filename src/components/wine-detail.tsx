@@ -161,7 +161,7 @@ export function WineDetail({
                 <AutoTextarea
                   value={wine.notes[who] ?? ""}
                   onChange={(v) => note(who, v)}
-                  placeholder={`${names[who]}의 한 줄`}
+                  placeholder="한 줄 메모"
                   label={`${names[who]} 메모`}
                 />
               </div>
