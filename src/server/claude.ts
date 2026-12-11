@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
-import { InsightsSchema, LabelSchema } from "./insights-schema";
+import { InsightsSchema, LabelSchema, WebFindSchema } from "./insights-schema";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
 
@@ -59,6 +59,37 @@ export async function researchWine(input: { name: string; producer?: string; vin
     return sanitizeInsights(response.parsed_output);
   }
   throw new InsightError("검색이 너무 오래 걸려요. 잠시 후 다시 시도해 주세요.", 504);
+}
+
+const FIND_SYSTEM = `You help a Korean couple find the exact wine they drank so they can log it.
+The query may be in Korean or English, partial, or misspelled (e.g. "몬테스 알파" means Montes Alpha).
+Use web search to identify real, commercially available wines matching the query.
+Return distinct bottlings (for a range like Montes Alpha, list its main wines such as Cabernet Sauvignon, Carmenere, Syrah).
+Only include wines you saw in search results. Keep names in their original spelling; country and note in Korean.`;
+
+/** Finds real wines on the web when the open databases have no match. */
+export async function findWinesOnWeb(query: string) {
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: `검색어: ${query}` }];
+  for (let i = 0; i < 3; i++) {
+    const response = await getClient().beta.messages.parse({
+      model: MODEL,
+      max_tokens: 8000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: FIND_SYSTEM,
+      output_config: { effort: "low", format: betaZodOutputFormat(WebFindSchema) },
+      tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 3 }],
+      messages,
+    });
+    if (response.stop_reason === "pause_turn") {
+      messages.push({ role: "assistant", content: response.content });
+      continue;
+    }
+    if (response.stop_reason === "refusal") throw new InsightError("이 검색어로는 찾을 수 없어요.", 422);
+    if (!response.parsed_output) throw new InsightError("웹 검색 결과를 정리하지 못했어요. 다시 시도해 주세요.");
+    return response.parsed_output.wines.slice(0, 6).map((w) => ({ ...w, imageUrl: isHttpUrl(w.imageUrl) }));
+  }
+  throw new InsightError("웹 검색이 너무 오래 걸려요. 잠시 후 다시 시도해 주세요.", 504);
 }
 
 /** Reads a wine label photo and returns the identified wine. */

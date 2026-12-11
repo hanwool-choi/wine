@@ -72,6 +72,8 @@ export interface Wine {
   price?: string;
   ratings: Partial<Record<Person, number>>;
   notes: Partial<Record<Person, string>>;
+  /** Tasting-note labels each person picked, e.g. 체리, 바닐라, or their own words. */
+  tags?: Partial<Record<Person, string[]>>;
   drankAt?: string; // yyyy-mm-dd
   createdAt: number;
   updatedAt: number;
@@ -87,5 +89,7 @@ export interface Candidate {
   country?: string;
   imageUrl?: string;
   description?: string;
-  source: "openfoodfacts" | "wikipedia";
+  type?: WineType;
+  region?: string;
+  source: "openfoodfacts" | "wikipedia" | "web";
 }

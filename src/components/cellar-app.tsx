@@ -6,6 +6,7 @@ import { clearError, reload, remove, replaceAll, upsert, useCellar } from "@/lib
 import { averageRating } from "@/lib/wine-utils";
 import { AddSheet } from "./add-sheet";
 import { CellarList } from "./cellar-list";
+import { CorkJar, JAR_CAPACITY } from "./cork-jar";
 import { CountUp } from "./count-up";
 import { PourGlass } from "./pour-glass";
 import { SettingsSheet } from "./settings-sheet";
@@ -139,22 +140,33 @@ function Summary({ wines }: { wines: Wine[] }) {
   const avg = avgs.length ? avgs.reduce((a, b) => a + b, 0) / avgs.length : null;
   const month = new Date().toISOString().slice(0, 7);
   const thisMonth = wines.filter((w) => w.drankAt?.startsWith(month)).length;
-  const stats = [
-    { label: "함께 마신 와인", value: wines.length, unit: "병", decimals: 0 },
-    { label: "평균 별점", value: avg, unit: "", decimals: 1 },
-    { label: "이번 달", value: thisMonth, unit: "병", decimals: 0 },
-  ];
+  const overflow = wines.length - JAR_CAPACITY;
   return (
-    <Card className="grid grid-cols-3 px-2 py-5">
-      {stats.map((s, i) => (
-        <div key={s.label} className={`px-3 ${i ? "border-l border-g200" : ""}`}>
-          <p className="text-[13px] text-g600">{s.label}</p>
-          <p className="mt-1 text-[22px] leading-none font-bold tracking-tight text-g900">
-            {s.value == null ? "-" : <CountUp value={s.value} decimals={s.decimals} />}
-            <span className="ml-0.5 text-[15px] font-semibold text-g700">{s.unit}</span>
-          </p>
-        </div>
-      ))}
+    <Card className="flex items-center gap-4 px-5 py-4">
+      <div className="relative shrink-0">
+        <CorkJar count={wines.length} className="h-[132px] w-[106px]" />
+        {overflow > 0 && (
+          <span className="num absolute -top-1 -right-2 rounded-full bg-accent px-2 py-0.5 text-[12px] font-bold text-white">+{overflow}</span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-semibold text-g800">함께 마신 와인</p>
+        <p className="mt-0.5 text-[13px] leading-snug text-g500">한 병 마실 때마다 코르크가 하나씩 쌓여요</p>
+        <dl className="mt-4 grid grid-cols-2 gap-3">
+          {[
+            { label: "평균 별점", value: avg, unit: "", decimals: 1 },
+            { label: "이번 달", value: thisMonth, unit: "병", decimals: 0 },
+          ].map((s) => (
+            <div key={s.label}>
+              <dt className="text-[13px] text-g600">{s.label}</dt>
+              <dd className="mt-1 text-[20px] leading-none font-bold tracking-tight text-g900">
+                {s.value == null ? "-" : <CountUp value={s.value} decimals={s.decimals} />}
+                <span className="ml-0.5 text-[14px] font-semibold text-g700">{s.unit}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </Card>
   );
 }

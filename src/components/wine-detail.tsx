@@ -8,6 +8,7 @@ import { fileToDataUrl } from "@/lib/image";
 import { formatCount, formatScore, mergeInsights, scoreFraction, touch } from "@/lib/wine-utils";
 import { BottleImage, TINT } from "./bottle-image";
 import { EditSheet } from "./edit-sheet";
+import { NoteChips, NoteSheet } from "./note-tags";
 import { PourGlass } from "./pour-glass";
 import { Sheet } from "./sheet";
 import { BackIcon, Button, Card, CardTitle, Spinner } from "./ui";
@@ -32,6 +33,7 @@ export function WineDetail({
   const [autoFetch] = useState(() => !wine.insights && !attempted.has(wine.id));
   const [load, setLoad] = useState<LoadState>(autoFetch ? { status: "loading" } : { status: "idle" });
   const [editing, setEditing] = useState(false);
+  const [notesFor, setNotesFor] = useState<Person | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -80,6 +82,7 @@ export function WineDetail({
   const patch = (p: Partial<Wine>) => onChange(touch(latest.current, p));
   const rate = (who: Person, v: number) => patch({ ratings: { ...latest.current.ratings, [who]: v || undefined } });
   const note = (who: Person, v: string) => patch({ notes: { ...latest.current.notes, [who]: v } });
+  const tag = (who: Person, v: string[]) => patch({ tags: { ...latest.current.tags, [who]: v.length ? v : undefined } });
 
   const ins = wine.insights;
   const place = [wine.region, wine.country].filter(Boolean).join(", ");
@@ -169,9 +172,12 @@ export function WineDetail({
               </div>
             ))}
           </div>
-          <div className="mt-4 space-y-2 px-4">
+          <div className="mt-4 space-y-4 px-4 pb-2">
             {(["a", "b"] as const).map((who) => (
-              <AutoTextarea key={who} value={wine.notes[who] ?? ""} onChange={(v) => note(who, v)} label={`${names[who]} 메모`} prefix={names[who]} />
+              <div key={who}>
+                <AutoTextarea value={wine.notes[who] ?? ""} onChange={(v) => note(who, v)} label={`${names[who]} 메모`} prefix={names[who]} />
+                <NoteChips tags={wine.tags?.[who] ?? []} name={names[who]} onOpen={() => setNotesFor(who)} />
+              </div>
             ))}
           </div>
           <label className="mt-2 flex items-center justify-between border-t border-g200 px-5 py-4">
@@ -193,6 +199,15 @@ export function WineDetail({
           </button>
         </Card>
       </div>
+
+      <NoteSheet
+        open={notesFor !== null}
+        name={notesFor ? names[notesFor] : ""}
+        tags={notesFor ? (wine.tags?.[notesFor] ?? []) : []}
+        suggested={(ins?.flavors ?? []).flatMap((g) => g.notes).slice(0, 10)}
+        onClose={() => setNotesFor(null)}
+        onSave={(t) => notesFor && tag(notesFor, t)}
+      />
 
       <EditSheet open={editing} wine={wine} onClose={() => setEditing(false)} onSave={(p) => patch(p)} />
 

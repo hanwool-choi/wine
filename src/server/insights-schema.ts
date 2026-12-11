@@ -52,3 +52,23 @@ export const LabelSchema = z.object({
   country: z.string().nullable(),
   region: z.string().nullable(),
 });
+
+export const WebFindSchema = z.object({
+  wines: z
+    .array(
+      z.object({
+        name: z.string().describe("wine name without producer and vintage, original spelling, e.g. Alpha Cabernet Sauvignon"),
+        producer: z.string().nullable().describe("producer / winery, e.g. Montes"),
+        vintage: z.string().nullable().describe("4-digit vintage only if the user asked for one"),
+        type: z.enum(["red", "white", "rose", "sparkling", "dessert", "other"]).nullable(),
+        country: z.string().nullable().describe("Korean country name, e.g. 칠레"),
+        region: z.string().nullable(),
+        imageUrl: z
+          .string()
+          .nullable()
+          .describe("direct https URL of a bottle image (.jpg/.png/.webp) actually seen in results; null if unsure"),
+        note: z.string().nullable().describe("very short Korean description, e.g. 칠레 콜차과 카베르네 소비뇽"),
+      }),
+    )
+    .describe("up to 6 distinct real wines that best match the query, best match first"),
+});
