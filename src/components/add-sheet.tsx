@@ -19,6 +19,18 @@ interface Label {
   region: string | null;
 }
 
+type WebState = { term: string; status: "loading" | "done" | "error"; list: Candidate[]; error?: string };
+
+// Web lookups cost an API call, so each search term is fetched once per page load.
+const webCache = new Map<string, Candidate[]>();
+
+/** True when a result plausibly is the wine typed, so the paid web lookup isn't needed. */
+function matches(term: string, c: Candidate) {
+  const hay = `${c.name} ${c.producer ?? ""}`.toLowerCase();
+  const words = splitVintage(term).name.toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
+  return words.length > 0 && words.every((w) => hay.includes(w));
+}
+
 export function AddSheet({ open, onClose, onAdd }: { open: boolean; onClose: () => void; onAdd: (w: Wine) => void }) {
   return (
     <Sheet open={open} onClose={onClose} label="와인 추가">
@@ -36,7 +48,34 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
   const [label, setLabel] = useState<Label | null>(null);
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [web, setWeb] = useState<WebState | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const webCtrl = useRef<AbortController | null>(null);
+
+  async function searchWeb(term: string) {
+    if (term.length < 2) return;
+    webCtrl.current?.abort();
+    const cached = webCache.get(term.toLowerCase());
+    if (cached) {
+      setWeb({ term, status: "done", list: cached });
+      return;
+    }
+    const ctrl = new AbortController();
+    webCtrl.current = ctrl;
+    setWeb({ term, status: "loading", list: [] });
+    try {
+      const res = await fetch(`/api/search/web?q=${encodeURIComponent(term)}`, { headers: authHeaders(), signal: ctrl.signal });
+      const data = (await res.json()) as { results?: Candidate[]; error?: string };
+      if (!res.ok || !data.results) {
+        setWeb({ term, status: "error", list: [], error: data.error ?? "웹에서 찾지 못했어요." });
+        return;
+      }
+      webCache.set(term.toLowerCase(), data.results);
+      setWeb({ term, status: "done", list: data.results });
+    } catch {
+      if (!ctrl.signal.aborted) setWeb({ term, status: "error", list: [], error: "연결이 끊겼어요. 다시 시도해 주세요." });
+    }
+  }
 
   useEffect(() => {
     const term = q.trim();
@@ -59,6 +98,17 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
       ctrl.abort();
     };
   }, [q]);
+
+  // When the open databases come back without the wine, look it up on the web after a short pause.
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 3 || results.term !== term || results.list.some((c) => matches(term, c))) return;
+    if (web?.term === term) return;
+    const t = setTimeout(() => void searchWeb(term), 700);
+    return () => clearTimeout(t);
+  }, [q, results, web?.term]);
+
+  useEffect(() => () => webCtrl.current?.abort(), []);
 
   async function onPhoto(file: File) {
     setNotice(null);
@@ -87,7 +137,17 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
     }
   }
 
-  function create(from: { name: string; producer?: string; vintage?: string; imageUrl?: string; imageGuess?: boolean; country?: string; hint?: string }) {
+  function create(from: {
+    name: string;
+    producer?: string;
+    vintage?: string;
+    imageUrl?: string;
+    imageGuess?: boolean;
+    country?: string;
+    region?: string;
+    type?: WineType;
+    hint?: string;
+  }) {
     const now = Date.now();
     const split = splitVintage(from.name);
     const typed = splitVintage(q);
@@ -96,9 +156,9 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
       name: split.name || from.name,
       producer: from.producer ?? label?.producer ?? undefined,
       vintage: from.vintage ?? split.vintage ?? typed.vintage ?? label?.vintage ?? undefined,
-      type: label?.type ?? guessType(`${from.name} ${from.hint ?? ""}`),
+      type: from.type ?? label?.type ?? guessType(`${from.name} ${from.hint ?? ""}`),
       country: from.country ?? label?.country ?? undefined,
-      region: label?.region ?? undefined,
+      region: from.region ?? label?.region ?? undefined,
       imageUrl: from.imageUrl,
       imageGuess: from.imageGuess,
       photo: photo ?? undefined,
@@ -114,6 +174,19 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
   const shownResults = term.length >= 2 ? results.list : [];
   // "Nothing found" only once the search for exactly this text has come back.
   const searchedNothing = term.length >= 2 && results.term === term && results.list.length === 0;
+  const webHere = web && web.term === term ? web : null;
+  const pick = (c: Candidate) =>
+    create({
+      name: c.name,
+      producer: c.producer,
+      vintage: c.vintage,
+      imageUrl: c.imageUrl,
+      imageGuess: c.source !== "openfoodfacts",
+      country: c.country,
+      region: c.region,
+      type: c.type,
+      hint: c.description,
+    });
 
   return (
     <>
@@ -130,6 +203,12 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
               autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void searchWeb(q.trim());
+                }
+              }}
               placeholder="이름, 생산자, 빈티지"
               enterKeyHint="search"
               className="h-full w-full bg-transparent text-[16px] text-g900 outline-none placeholder:text-g500"
@@ -194,40 +273,81 @@ function AddBody({ onAdd }: { onAdd: (w: Wine) => void }) {
             </button>
           </li>
         )}
-        {shownResults.length > 0 && <li className="px-5 pt-4 pb-1 text-[13px] font-semibold text-g500">검색 결과</li>}
+        {webHere && (
+          <>
+            <li className="flex items-center gap-2 px-5 pt-4 pb-1 text-[13px] font-semibold text-g500">
+              웹 검색 결과
+              {webHere.status === "loading" && <Spinner className="!h-3.5 !w-3.5" />}
+            </li>
+            {webHere.status === "loading" &&
+              [0, 1, 2].map((i) => (
+                <li key={i} className="flex items-center gap-4 px-5 py-2.5" aria-hidden>
+                  <span className="h-[60px] w-[46px] shrink-0 animate-pulse rounded-xl bg-fill" />
+                  <span className="flex-1 space-y-2">
+                    <span className="block h-4 w-2/3 animate-pulse rounded bg-fill" />
+                    <span className="block h-3.5 w-1/3 animate-pulse rounded bg-fill" />
+                  </span>
+                </li>
+              ))}
+            {webHere.status === "error" && (
+              <li className="px-5 py-3 text-[14px] text-g500">
+                {webHere.error}{" "}
+                <button type="button" onClick={() => void searchWeb(term)} className="font-semibold text-accent">
+                  다시 시도
+                </button>
+              </li>
+            )}
+            {webHere.status === "done" && webHere.list.length === 0 && (
+              <li className="px-5 py-3 text-[14px] text-g500">웹에서도 찾지 못했어요. 위의 ‘추가하기’로 이름만 저장할 수 있어요.</li>
+            )}
+            {webHere.list.map((c, i) => (
+              <ResultRow key={c.key} c={c} i={i} onPick={pick} />
+            ))}
+          </>
+        )}
+        {shownResults.length > 0 && <li className="px-5 pt-4 pb-1 text-[13px] font-semibold text-g500">공개 데이터</li>}
         {shownResults.map((c, i) => (
-          <motion.li key={c.key} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.025 }}>
-            <button
-              type="button"
-              onClick={() =>
-                create({
-                  name: c.name,
-                  producer: c.producer,
-                  vintage: c.vintage,
-                  imageUrl: c.imageUrl,
-                  imageGuess: c.source === "wikipedia",
-                  country: c.country,
-                  hint: c.description,
-                })
-              }
-              className="press-row flex w-full items-center gap-4 px-5 py-2.5 text-left"
-            >
-              <BottleImage src={c.imageUrl} type={guessType(`${c.name} ${c.description ?? ""}`)} alt="" className="h-[60px] w-[46px] shrink-0 rounded-xl" />
-              <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 text-[16px] leading-snug font-semibold text-g900">{c.name}</span>
-                <span className="mt-0.5 block truncate text-[14px] text-g500">
-                  {c.producer ?? c.description ?? (c.source === "wikipedia" ? "위키백과" : "Open Food Facts")}
-                </span>
+          <ResultRow key={c.key} c={c} i={i} onPick={pick} />
+        ))}
+        {term.length >= 2 && !webHere && (searchedNothing || shownResults.length > 0) && (
+          <li>
+            <button type="button" onClick={() => void searchWeb(term)} className="press-row flex w-full items-center gap-4 px-5 py-3 text-left">
+              <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-xl bg-fill text-g600">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <circle cx="12" cy="12" r="8.5" />
+                  <path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5s1.2-6 3.6-8.5z" />
+                </svg>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[16px] font-semibold text-g900">찾는 와인이 없나요?</span>
+                <span className="mt-0.5 block text-[14px] text-g500">웹에서 더 찾아볼게요</span>
               </span>
             </button>
-          </motion.li>
-        ))}
-        {searchedNothing && (
-          <li className="px-5 py-6 text-[14px] leading-relaxed text-g500">
-            공개 데이터에서 맞는 병을 찾지 못했어요. 위의 ‘추가하기’를 누르면 웹에서 사진과 평점을 찾아요.
           </li>
         )}
       </ul>
     </>
+  );
+}
+
+function ResultRow({ c, i, onPick }: { c: Candidate; i: number; onPick: (c: Candidate) => void }) {
+  const sub = [c.producer, c.vintage, c.description ?? c.country].filter(Boolean).join(" · ");
+  return (
+    <motion.li initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.025 }}>
+      <button type="button" onClick={() => onPick(c)} className="press-row flex w-full items-center gap-4 px-5 py-2.5 text-left">
+        <BottleImage
+          src={c.imageUrl}
+          type={c.type ?? guessType(`${c.name} ${c.description ?? ""}`)}
+          alt=""
+          className="h-[60px] w-[46px] shrink-0 rounded-xl"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 text-[16px] leading-snug font-semibold text-g900">{c.name}</span>
+          <span className="mt-0.5 block truncate text-[14px] text-g500">
+            {sub || (c.source === "wikipedia" ? "위키백과" : "Open Food Facts")}
+          </span>
+        </span>
+      </button>
+    </motion.li>
   );
 }
